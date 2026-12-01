@@ -1,0 +1,9 @@
+# 运行时生成，绝不进仓库
+state/
+node_modules/
+*.log
+# 凭证与二维码
+credentials.json
+qrcode-*.png
+qr.json
+verify_code.txt

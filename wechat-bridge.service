@@ -1,0 +1,26 @@
+[Unit]
+Description=WeChat ClawBot bridge (Muse realtime brain)
+# probe 自检脚本仍是健康语义的最终裁决者（负责挂起/假死场景）；
+# 本服务只负责：开机自启 + 进程被 SIGKILL 等意外死亡时秒级拉起。
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+PIDFile=__HOME__/workspace/wechat-clawbot/state/bridge.pid
+ExecStart=__HOME__/workspace/wechat-clawbot/bridge/start-bridge.sh start
+ExecStop=__HOME__/workspace/wechat-clawbot/bridge/start-bridge.sh stop
+# start-bridge.sh 用 $HOME 定位目录，必须显式指定（systemd 下 HOME 不一定对）
+Environment=HOME=__HOME__
+# 出站网络必须走代理（直接出站会被墙）；/etc/environment 是本机统一出口配置
+# （含 *_PROXY、NO_PROXY、CA 证书、NODE_USE_ENV_PROXY），systemd 默认不读它。
+EnvironmentFile=/etc/environment
+# 崩溃/被 kill 后 5 秒拉起；5 分钟内连续崩 5 次就停手（避免无限翻滚），
+# 之后仍有 wechat-probe.sh（10 分钟一轮）兜底并在修不好时通知用户。
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target
